@@ -30,8 +30,6 @@ public class UpdateTest {
         put(live, "settings.conf", "my setting");
         String data = role.equals("server") ? "inc/sqlite/private_world.db" : "Cache/ip.txt";
         put(live, data, "personal data");
-        put(root, "launcher.conf", "auto_update=false\n");
-        check(!launcher.automatic(), "independent opt-out");
         Path future = base.resolve("future");
         fixture(future, version, role, "default");
         String asset = "spoiled-milk-private-" + role + ".zip";

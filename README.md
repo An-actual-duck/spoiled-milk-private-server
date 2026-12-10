@@ -21,39 +21,50 @@ If your Mac doesn't open a downloaded command file, you can also open Terminal i
 
 ## Host for friends
 
-**Host:** Stop the server and open `server/installed/connections.conf` in a text editor. Change `server_bind_address` from `127.0.0.1` to your computer's LAN IPv4 address, such as `192.168.1.50`. Keep `server_port: 43615` or choose a free TCP port. Start the server again and allow incoming connections to that port in your firewall.
+**Host.** Open **Config.txt** at the top of the extracted folder, alongside **server** and **client**. Change `ip` to the host PC's LAN IPv4 address and choose a free TCP `port`. For example:
 
-**Players:** Download the private client ZIP. Before launching, put the host's address on a single line in `client/installed/Cache/ip.txt` and their port on a single line in `client/installed/Cache/port.txt`. The defaults, `127.0.0.1` and `43615`, connect to a server running on your own PC. The host must also change their client's address if they changed the server's bind address.
+```properties
+ip=192.168.1.50
+port=43615
+```
 
-For play over the internet, the host needs a reachable public address and a TCP port forwarded to the host PC. Friends outside the LAN use the public address. Friends on the same LAN use the LAN address. Share the client ZIP with players. The host's server folder contains the world's accounts and saves.
+Save the file and start the server. Allow incoming connections to that port in the host firewall. Your bundled client automatically uses the same address and port.
 
-## Configure or customize your world
+**Players.** Download and extract the **private client ZIP**. Open its **Config.txt**, enter the address and port your host gives you, save, and launch the client. For internet play, the host needs a reachable public address and a TCP port forwarded to the host PC. Players outside the LAN use that public address. Share the client download with friends. The server folder contains your accounts and saves.
 
-| File | What it controls |
+## Configure your world
+
+Edit **Config.txt** with a text editor. Changes take effect the next time you start the affected server or client. For solo play the defaults work as shipped.
+
+| Setting | What it does |
 | --- | --- |
-| `server/installed/connections.conf` | Bind address, TCP port, server name, login greeting and welcome text |
-| `server/installed/myworld.conf` | Gameplay options such as XP, combat and world settings. Edit while stopped and keep a backup. |
-| `server/installed/server.args` | Server Java options. The default maximum heap is 2 GB. |
-| `server/installed/inc/sqlite/private_world.db` | Accounts and characters. The first launch creates this from the empty seed. |
-| `client/installed/Cache/ip.txt` and `port.txt` | Which host this client joins |
-| `server/launcher.conf` and `client/launcher.conf` | Independent switches for automatic updates |
+| `ip`, `port` | Host address and TCP port. Defaults to `127.0.0.1` and `43615` for play on one PC. In the client-only download, enter the server you want to join. |
+| `server_name`, `login_name`, `welcome_text` | World name, welcome heading and welcome text supplied to the game client. |
+| `max_players` | Maximum simultaneous players on the server. |
+| `server_auto_update`, `client_auto_update` | Independently enable or disable launch-time updates. Both default to `true`. |
+| `client_ip`, `client_port` | Optional overrides for the host's bundled client. Leave blank to follow `ip` and `port`. When the server binds to all interfaces with `0.0.0.0`, the local client connects to `127.0.0.1`. |
+
+The client-only ZIP needs just three settings: `ip`, `port` and `client_auto_update`. Both launchers translate the root settings into the game's native formats. Use **Config.txt** for the settings above. Advanced gameplay options remain in `server/installed/myworld.conf`, Java options in `server/installed/server.args`, and accounts and characters in `server/installed/inc/sqlite/private_world.db`.
 
 ### Automatic updates and variant builds
 
-The normal launcher checks this repository for a matching private release at startup. Start the server first after a release, then have players relaunch their clients. The host updates on its next start. Players can keep playing throughout a running session. A failed download or checksum check leaves the installed version available.
+The launcher checks this repository for a matching private release at startup. Start the server first after a release, then have players relaunch their clients. A failed download or checksum check leaves the installed version available.
 
-To stay on the current version, change this line in `launcher.conf`:
+For a custom build, set these options in **Config.txt** before modifying the game:
 
 ```properties
-auto_update=false
+server_auto_update=false
+client_auto_update=false
 ```
 
-For a custom build, set this **in both folders** before changing the server or client. Friends joining that build should switch off updates in their clients too. The launcher then starts the installed files without contacting GitHub. Set it back to `true` to resume checks.
+Friends joining that build should set `client_auto_update=false` in their own **Config.txt**. The affected launcher starts the installed version without contacting GitHub. Set the option back to `true` to resume checks.
+
+**Upgrading an existing v0.3.41 installation.** That version updates game files only. Close the private server and client. Download the [updated private-launcher.jar](https://github.com/An-actual-duck/spoiled-milk-private-server/releases/latest/download/private-launcher.jar) and replace the file of that name inside both **server** and **client** (players need only **client**). Start either launcher. It creates **Config.txt** using your existing settings, including disabled updates and any separate client destination. Keep the existing installation and save database in place.
 
 Updates carry local settings and saves forward. If both you and a release changed the same shipped file differently, the launcher names the file, defers the update and starts the existing version. Back up your changes, compare the file with the fresh ZIP, and reapply your edits to the new installation. A successful update keeps the installation it replaced in `previous-install` inside that component's folder. It holds the state **at update time**. Restoring that backup also restores saves to that point, so preserve newer saves before doing a rollback. Keep separate backups of important worlds.
 
 ## If you can't connect
 
-Check for **Game world is now online** in the server window. Check the address and port in both folders. If the server reports that it can't bind, the selected address must belong to the host machine and the port must be available. If login reports a version mismatch, check that the client and server use the same game release, especially if either has automatic updates disabled.
+Check for **Game world is now online** in the server window. Check the address and port in the host’s and player’s respective **Config.txt** files. If the server reports that it can't bind, the selected address must belong to the host machine and the port must be available. If login reports a version mismatch, check that the client and server use the same game release, especially if either has automatic updates disabled.
 
 The [game source and release history](https://github.com/An-actual-duck/open-rsc-spoiled-milk) and [private package build instructions](BUILDING.md) are available for hosts maintaining their own builds. Game and asset license information is included with each component.

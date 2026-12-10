@@ -41,17 +41,25 @@ def check(dist):
         with zipfile.ZipFile(dist / "spoiled-milk-private-client.zip") as client:
             assert not any("/server/" in n.split("client/", 1)[0] for n in client.namelist())
             assert client.testzip() is None
+            assert "Spoiled Milk Private/Config.txt" in client.namelist()
             for item in client.infolist():
+                if item.filename == "Spoiled Milk Private/Config.txt":
+                    keys = {line.split("=", 1)[0] for line in client.read(item).decode().splitlines()
+                            if line and not line.startswith("#")}
+                    assert keys == {"ip", "port", "client_auto_update"}
+                    continue
                 assert client.read(item) == (Path(tmp) / item.filename).read_bytes()
-        config = server / "installed/connections.conf"
+        config = root / "Config.txt"
         with socket.socket() as sock:
             sock.bind(("127.0.0.1", 0))
             port = sock.getsockname()[1]
-        config.write_text(config.read_text().replace("43615", str(port)))
-        (server / "launcher.conf").write_text("auto_update=false\n")
+        config.write_text(config.read_text().replace("port=43615", f"port={port}")
+                          .replace("server_auto_update=true", "server_auto_update=false")
+                          .replace("max_players=100", "max_players=12"))
         save = server / "installed/inc/sqlite/private_world.db"
         assert not save.exists()
         run_server(server, port)
+        assert "max_players: 12" in (server / "installed/connections.conf").read_text().splitlines()
         with sqlite3.connect(save) as db:
             assert db.execute("select count(*) from players").fetchone() == (0,)
             db.execute("create table private_update_test(value)")

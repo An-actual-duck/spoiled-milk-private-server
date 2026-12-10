@@ -111,6 +111,14 @@ public final class PrivateLauncher {
                 if (Files.isSymbolicLink(from)) throw new IOException("Local symbolic link needs manual update: " + name);
                 if (Files.isDirectory(from)) continue;
                 Path to = stage.resolve(name);
+                if (Files.isRegularFile(PrivateConfig.location(root)) && Files.isRegularFile(to)) {
+                    if (!server && Set.of("Cache/ip.txt", "Cache/port.txt").contains(name)) continue;
+                    if (server && name.equals("connections.conf")) {
+                        Path baseline = live.resolve("connections.defaults");
+                        if (PrivateConfig.unmanagedLines(from).equals(PrivateConfig.unmanagedLines(
+                                Files.exists(baseline) ? baseline : to))) continue;
+                    }
+                }
                 String before = old.get(name), after = next.get(name);
                 if (before != null && hash(from).equals(before)) continue;
                 if (!Objects.equals(before, after) && (after == null || !after.equals(hash(from))))
@@ -165,15 +173,6 @@ public final class PrivateLauncher {
         }
     }
 
-    boolean automatic() throws IOException {
-        Properties settings = new Properties();
-        try (Reader reader = Files.newBufferedReader(root.resolve("launcher.conf"))) { settings.load(reader); }
-        String value = settings.getProperty("auto_update", "").trim();
-        if (value.equalsIgnoreCase("true")) return true;
-        if (value.equalsIgnoreCase("false")) return false;
-        throw new IOException("Set auto_update=true or auto_update=false in launcher.conf");
-    }
-
     int run() throws Exception {
         // The lock covers save copying and the lifetime of the game process.
         try (FileChannel channel = FileChannel.open(root.resolve(".launch.lock"), StandardOpenOption.CREATE, StandardOpenOption.WRITE);
@@ -183,13 +182,15 @@ public final class PrivateLauncher {
             if (Files.exists(pidFile) && ProcessHandle.of(Long.parseLong(read(pidFile))).map(ProcessHandle::isAlive).orElse(false))
                 throw new IOException("The previous game process is still running.");
             recover();
-            if (automatic()) {
+            PrivateConfig config = PrivateConfig.load(root, server);
+            if (config.automatic) {
                 try { update(FEED); }
                 catch (Exception e) {
                     recover();
                     System.err.println("Update deferred: " + e.getMessage() + ". Starting the installed version.");
                 }
             }
+            config.apply(live);
             Path java = Path.of(System.getProperty("java.home"), "bin", WINDOWS ? "java.exe" : "java");
             if (WINDOWS && Files.exists(live.resolve("runtime/bin/java.exe"))) java = live.resolve("runtime/bin/java.exe");
             List<String> command = new ArrayList<>(List.of(java.toString()));

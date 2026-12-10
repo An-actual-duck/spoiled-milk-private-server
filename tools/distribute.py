@@ -43,8 +43,6 @@ if not "%result%"=="0" pause
 exit /b %result%
 '''
     (component / (title + ".cmd")).write_bytes(cmd.replace("\n", "\r\n").encode())
-    (component / "launcher.conf").write_text(
-        "# Check for matching private releases on startup. Use false to pin this installation.\nauto_update=true\n")
 
 
 def assemble(source, version, output):
@@ -55,7 +53,7 @@ def assemble(source, version, output):
         work = Path(tmp)
         classes = work / "classes"
         classes.mkdir()
-        subprocess.run(["javac", "--release", "17", "-d", classes, ROOT / "launcher/PrivateLauncher.java"], check=True)
+        subprocess.run(["javac", "--release", "17", "-d", classes, *sorted((ROOT / "launcher").glob("*.java"))], check=True)
         jar = work / "private-launcher.jar"
         subprocess.run(["jar", "--create", "--file", jar, "--main-class", "PrivateLauncher", "-C", classes, "."], check=True)
         root = work / PREFIX
@@ -89,6 +87,8 @@ def assemble(source, version, output):
                 if (live / "VERSION.txt").read_text().strip() != ".".join(version.split(".")[:3]):
                     raise ValueError("Game and distribution versions disagree")
                 (live / "BUILD.txt").write_text(version + "\n")
+                if role == "server":
+                    shutil.copy2(live / "connections.conf", live / "connections.defaults")
                 files = sorted(p for p in live.rglob("*") if p.is_file())
                 (live / "PACKAGE.sha256").write_text("".join(
                     f"{digest(p)}  {p.relative_to(live).as_posix()}\n" for p in files))
@@ -96,8 +96,9 @@ def assemble(source, version, output):
                 shutil.copy2(jar, component / jar.name)
         shutil.copy2(ROOT / "README.md", root / "START-HERE.md")
         shutil.copy2(ROOT / "LICENSE", root / "LICENSE")
-        sums = []
+        sums = [f"{digest(jar)}  {jar.name}\n"]
         for role in ("server", "client"):
+            subprocess.run(["java", "-cp", jar, "PrivateConfig", root, role], check=True)
             name = f"spoiled-milk-private-{role}.zip"
             with zipfile.ZipFile(work / name, "w", zipfile.ZIP_DEFLATED, compresslevel=5) as packed:
                 for path in sorted(root.rglob("*")):
@@ -106,7 +107,7 @@ def assemble(source, version, output):
             sums.append(f"{digest(work / name)}  {name}\n")
         (work / "SHA256SUMS.txt").write_text("".join(sums))
         (work / "private-version.txt").write_text(version + "\n")
-        for name in ("spoiled-milk-private-server.zip", "spoiled-milk-private-client.zip", "SHA256SUMS.txt", "private-version.txt"):
+        for name in ("spoiled-milk-private-server.zip", "spoiled-milk-private-client.zip", "SHA256SUMS.txt", "private-version.txt", jar.name):
             os.link(work / name, output / name)
 
 

@@ -39,8 +39,9 @@ jobs:
       - shell: bash
         run: |
           mkdir classes
-          javac --release 17 -d classes launcher/PrivateLauncher.java tests/UpdateTest.java
+          javac --release 17 -d classes launcher/*.java tests/*.java
           java -cp classes UpdateTest
+          java -cp classes ConfigTest
   package:
     needs: [discover, launcher]
     runs-on: ubuntu-latest

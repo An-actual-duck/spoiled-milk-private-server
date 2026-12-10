@@ -11,8 +11,9 @@ python3 /path/to/Core-Framework/scripts/package-private-server.py spoiled-milk-c
 python3 tools/distribute.py base.zip v0.3.41 dist
 python3 tests/package_smoke.py dist
 mkdir -p build/tests
-javac --release 17 -d build/tests launcher/PrivateLauncher.java tests/UpdateTest.java
+javac --release 17 -d build/tests launcher/*.java tests/*.java
 java -cp build/tests UpdateTest
+java -cp build/tests ConfigTest
 ```
 
 Use an empty output directory and replace the example version with the selected tag. The update server is the GitHub Releases area of this repository. Its version pointer is `private-version.txt`. An install accepts only a newer private tag and checks the version and SHA-256 of its component before switching directories. Private packaging revisions may use a fourth numeric component, such as `v0.3.41.1`. The underlying game version stays in `installed/VERSION.txt`.
