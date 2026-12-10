@@ -21,7 +21,7 @@ jobs:
           set -eu
           tag=$(gh api repos/An-actual-duck/open-rsc-spoiled-milk/releases/latest --jq .tag_name)
           [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
-          tags=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[].tag_name')
+          tags=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[] | select(.draft == false) | .tag_name')
           if ! grep -Fxq "$tag" <<< "$tags"; then echo "tag=$tag" >> "$GITHUB_OUTPUT"; fi
   launcher:
     needs: discover
@@ -75,5 +75,10 @@ jobs:
           python tests/package_smoke.py dist
       - name: Publish the tested matching server and client
         run: |
-          gh release create "$TAG" --target "$GITHUB_SHA" --title "Spoiled Milk Private Server $TAG" --draft --notes "Matching private server and desktop client for game release $TAG. Download the server ZIP to host, or the client ZIP to join friends." dist/*
+          if gh release view "$TAG" --json isDraft >/dev/null 2>&1; then
+            test "$(gh release view "$TAG" --json isDraft --jq .isDraft)" = true
+          else
+            gh release create "$TAG" --target "$GITHUB_SHA" --title "Spoiled Milk Private Server $TAG" --draft --notes "Matching private server and desktop client for game release $TAG. Download the server ZIP to host, or the client ZIP to join friends."
+          fi
+          gh release upload "$TAG" dist/* --clobber
           gh release edit "$TAG" --draft=false --latest
