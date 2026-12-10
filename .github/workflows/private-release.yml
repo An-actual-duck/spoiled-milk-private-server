@@ -78,7 +78,8 @@ jobs:
           if gh release view "$TAG" --json isDraft >/dev/null 2>&1; then
             test "$(gh release view "$TAG" --json isDraft --jq .isDraft)" = true
           else
-            gh release create "$TAG" --target "$GITHUB_SHA" --title "Spoiled Milk Private Server $TAG" --draft --notes "Matching private server and desktop client for game release $TAG. Download the server ZIP to host, or the client ZIP to join friends."
+            # GitHub may return a server error after a successful release mutation.
+            gh release create "$TAG" --target "$GITHUB_SHA" --title "Spoiled Milk Private Server $TAG" --draft --notes "Matching private server and desktop client for game release $TAG. Download the server ZIP to host, or the client ZIP to join friends." || test "$(gh release view "$TAG" --json isDraft --jq .isDraft)" = true
           fi
           gh release upload "$TAG" dist/* --clobber
-          gh release edit "$TAG" --draft=false --latest
+          gh release edit "$TAG" --draft=false --latest || test "$(gh release view "$TAG" --json isDraft --jq .isDraft)" = false
