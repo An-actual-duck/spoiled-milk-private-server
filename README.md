@@ -19,6 +19,8 @@ Run RuneScape Classic: Spoiled Milk Edition on your own computer, or host a worl
 
 If your Mac doesn't open a downloaded command file, you can also open Terminal in its folder and use the Linux command above.
 
+**Seeing the old six-button toolbar and blue chat tabs?** Close the client and reopen it with the launcher listed above for your system. Opening `installed/Spoiled_Milk_Client.jar` directly skips the settings that enable the updated interface. You can check before signing in: the updated login screen says **Create Account** and **Log In**. Once in game, the toolbar has separate Magic, Cleric, Prayer and Summoning buttons.
+
 ## Host for friends
 
 **Host.** Open **Config.txt** at the top of the extracted folder, alongside **server** and **client**. Change `ip` to the host PC's LAN IPv4 address and choose a free TCP `port`. For example:
