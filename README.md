@@ -67,6 +67,8 @@ Updates carry local settings and saves forward. If both you and a release change
 
 ## If you can't connect
 
+**Hosting from the Core source repository?** If the client says **World Streaming is unavailable** at login, update Core and restart your private world using the updated `scripts/private-server/server.bat` or `server.sh`. Older Core launchers could accept a direct JAR login while declining the streaming connection used by **Play Spoiled Milk**. The client ZIP defaults work on the host PC. [Core private server setup guide](https://github.com/An-actual-duck/open-rsc-spoiled-milk/blob/main/docs/hosting/private-server-setup-guide.md)
+
 Check for **Game world is now online** in the server window. Check the address and port in the host’s and player’s respective **Config.txt** files. If the server reports that it can't bind, the selected address must belong to the host machine and the port must be available. If login reports a version mismatch, check that the client and server use the same game release, especially if either has automatic updates disabled.
 
 The [game source and release history](https://github.com/An-actual-duck/open-rsc-spoiled-milk) and [private package build instructions](BUILDING.md) are available for hosts maintaining their own builds. Game and asset license information is included with each component.
